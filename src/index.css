@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Sora:wght@500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens em canais RGB: use sempre as classes do Tailwind (bg-surface, text-muted, border-line, bg-blue/10...) */
+:root {
+  color-scheme: dark;
+  --canvas: 10 16 32; --surface: 17 26 46; --elevated: 24 35 59; --line: 255 255 255;
+  --ink: 232 237 245; --muted: 141 154 176; --faint: 96 108 132; --fg: 255 255 255;
+  --blue: 58 163 218; --pink: 224 85 154; --lilac: 168 137 200; --green: 52 178 127; --amber: 224 163 58; --red: 229 92 104;
+  --line-a: .08;
+}
+html.light {
+  color-scheme: light;
+  --canvas: 244 247 251; --surface: 255 255 255; --elevated: 236 241 247; --line: 24 35 50;
+  --ink: 22 33 48; --muted: 88 101 120; --faint: 130 143 162; --fg: 255 255 255;
+  --blue: 24 128 186; --pink: 196 54 125; --lilac: 124 92 168; --green: 22 140 94; --amber: 176 116 14; --red: 200 56 70;
+  --line-a: .11;
+}
+html, body { background: rgb(var(--canvas)); color: rgb(var(--ink)); }
+body { margin: 0; min-width: 320px; font-family: Inter, system-ui, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button:not(:disabled) { cursor: pointer; }
+::selection { background: rgb(var(--blue) / .3); }
+
+@layer components {
+  .bd { border-color: rgb(var(--line) / var(--line-a)); }
+  .card { @apply rounded-2xl border bg-surface; border-color: rgb(var(--line) / var(--line-a)); }
+  .card-hover { @apply transition-colors; }
+  .card-hover:hover { border-color: rgb(var(--blue) / .4); }
+  .internal { @apply rounded-2xl border; background: rgb(var(--lilac) / .07); border-color: rgb(var(--lilac) / .28); }
+  .input { @apply h-11 w-full rounded-xl border bg-canvas/60 px-3.5 text-sm text-ink outline-none transition placeholder:text-faint focus:border-blue/70; border-color: rgb(var(--line) / var(--line-a)); }
+  textarea.input { @apply h-auto min-h-[96px] py-3 leading-6; }
+  select.input { @apply pr-8; }
+  .label { @apply mb-1.5 block text-xs font-medium text-muted; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50; }
+  .btn-primary { @apply btn bg-blue text-fg hover:brightness-110; }
+  .btn-pink { @apply btn bg-pink text-fg hover:brightness-110; }
+  .btn-ghost { @apply btn border text-ink hover:border-blue/50 hover:bg-blue/5; border-color: rgb(var(--line) / var(--line-a)); }
+  .btn-danger { @apply btn border border-red/30 text-red hover:bg-red/10; }
+  .btn-sm { @apply min-h-[36px] rounded-lg px-3 text-xs; }
+  .icon-btn { @apply inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted transition hover:bg-ink/5 hover:text-ink; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium; border-color: rgb(var(--line) / var(--line-a)); }
+  .eyebrow { @apply text-[10px] font-semibold uppercase tracking-[.18em] text-blue; }
+  .rows > * + * { border-top: 1px solid rgb(var(--line) / var(--line-a)); }
+}
+
+.app-bg {
+  background-color: rgb(var(--canvas));
+  background-image:
+    radial-gradient(circle at 50% -10%, rgb(var(--blue) / .12), transparent 45%),
+    linear-gradient(rgb(var(--line) / .025) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line) / .025) 1px, transparent 1px);
+  background-size: 100% 100%, 32px 32px, 32px 32px;
+}
+.gradient-top { position: relative; }
+.gradient-top::before { content: ''; position: absolute; top: -1px; left: 18px; right: 18px; height: 1px; background: linear-gradient(90deg, rgb(var(--pink)), rgb(var(--blue))); }
+.scroll-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-thin::-webkit-scrollbar-thumb { background: rgb(var(--muted) / .3); border-radius: 20px; }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fade-in .22s ease-out; }
+@keyframes slide-in { from { transform: translateX(100%); } to { transform: none; } }
+.slide-in { animation: slide-in .22s ease-out; }
+@keyframes slide-up { from { transform: translateY(100%); } to { transform: none; } }
+.slide-up { animation: slide-up .22s ease-out; }
+@keyframes slide-left { from { transform: translateX(-100%); } to { transform: none; } }
+.slide-left { animation: slide-left .22s ease-out; }
+.grid > * { min-width: 0; }
