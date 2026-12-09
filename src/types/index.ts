@@ -75,7 +75,13 @@ export interface Experience {
 export interface Reference {
   name: string;
   phone: string;
-  relationship: string;
+  /** Formato antigo; os cadastros novos usam os campos abaixo */
+  relationship?: string;
+  /** Função que exerceu nesse trabalho */
+  role?: string;
+  period?: string;
+  childAge?: string;
+  leaveReason?: string;
 }
 export interface Course {
   name: string;

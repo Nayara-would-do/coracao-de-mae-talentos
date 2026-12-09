@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Award, EyeOff, Filter, MapPin, Search, SlidersHorizontal, Users, X } from 'lucide-react';
 import { Avatar, Badge, Empty, PageHeader, Sheet, Stars, Toggle } from '@/components/ui';
 import { useDB } from '@/services';
-import { completeness, pCategories, pHood, pName, pRegime, pSummary, pYears, visibleQuestions } from '@/lib/profile';
+import { completeness, pCategories, pHood, pName, pRegime, pRegimes, pSummary, pYears, visibleQuestions } from '@/lib/profile';
 import { stageTone } from '@/lib/tones';
 import { PROFILE_STAGES, type Professional } from '@/types';
 
@@ -36,7 +36,7 @@ export function Talents() {
       if (s && ![pName(p), pHood(p), pSummary(p), ...pCategories(p), ...p.tags].join(' ').toLowerCase().includes(s)) return false;
       if (f.category && !pCategories(p).includes(f.category)) return false;
       if (f.stage && p.stage !== f.stage) return false;
-      if (f.regime && pRegime(p) !== f.regime) return false;
+      if (f.regime && !pRegimes(p).includes(f.regime)) return false;
       if (f.tag && !p.tags.includes(f.tag)) return false;
       if (f.hood && pHood(p) !== f.hood) return false;
       if (f.minYears && pYears(p) < f.minYears) return false;
@@ -143,7 +143,7 @@ export function Talents() {
           <div className="grid gap-3 sm:grid-cols-2">
             <label><span className="label">Função</span><select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}><option value="">Todas</option>{categories.map((c) => <option key={c}>{c}</option>)}</select></label>
             <label><span className="label">Etapa</span><select className="input" value={f.stage} onChange={(e) => set('stage', e.target.value)}><option value="">Todas</option>{PROFILE_STAGES.map((c) => <option key={c}>{c}</option>)}</select></label>
-            <label><span className="label">Regime</span><select className="input" value={f.regime} onChange={(e) => set('regime', e.target.value)}><option value="">Todos</option>{regimes.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <label><span className="label">Disponibilidade</span><select className="input" value={f.regime} onChange={(e) => set('regime', e.target.value)}><option value="">Todos</option>{regimes.map((c) => <option key={c}>{c}</option>)}</select></label>
             <label><span className="label">Bairro</span><select className="input" value={f.hood} onChange={(e) => set('hood', e.target.value)}><option value="">Todos</option>{hoods.map((c) => <option key={c}>{c}</option>)}</select></label>
             <label><span className="label">Tag interna</span><select className="input" value={f.tag} onChange={(e) => set('tag', e.target.value)}><option value="">Todas</option>{db.settings.tags.map((c) => <option key={c}>{c}</option>)}</select></label>
             <label><span className="label">Experiência mínima</span><select className="input" value={f.minYears} onChange={(e) => set('minYears', Number(e.target.value))}><option value={0}>Qualquer</option>{[2, 5, 10, 15].map((n) => <option key={n} value={n}>{n}+ anos</option>)}</select></label>
