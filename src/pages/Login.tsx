@@ -56,7 +56,7 @@ export function Login() {
   ];
   const titles: Record<Mode, [string, string]> = {
     entrar: ['Entrar', 'Acesse sua área na Coração de Mãe.'],
-    primeiro: ['Primeiro acesso', 'Para famílias e equipe da agência: use o e-mail que a agência cadastrou e crie sua senha.'],
+    primeiro: ['Primeiro acesso', 'Para quem a agência já cadastrou (famílias, equipe e profissionais): use o e-mail que está com a agência e crie sua senha.'],
     esqueci: ['Esqueci minha senha', 'Informe seu e-mail para receber o link de nova senha.'],
   };
 
@@ -82,7 +82,7 @@ export function Login() {
               {mode !== 'entrar' && <button onClick={() => setMode('entrar')} className="text-blue hover:underline">Voltar para entrar</button>}
               {mode === 'entrar' && <>
                 <button onClick={() => setMode('esqueci')} className="hover:text-ink hover:underline">Esqueci minha senha</button>
-                <button onClick={() => setMode('primeiro')} className="hover:text-ink hover:underline">Primeiro acesso (família ou equipe da agência)</button>
+                <button onClick={() => setMode('primeiro')} className="hover:text-ink hover:underline">Primeiro acesso (já tenho cadastro na agência)</button>
               </>}
             </div>
           )}

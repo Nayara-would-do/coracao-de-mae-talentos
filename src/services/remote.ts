@@ -51,6 +51,7 @@ function toProfessional(r: Row, internal: Row | undefined, notes: Row[], docs: R
     internalNotes: notes.map((n) => ({ id: n.id, author: n.author_name, createdAt: localStamp(n.created_at), text: n.text })),
     referenceChecks: internal?.reference_checks ?? [], referenceSummaries: internal?.reference_summaries ?? [],
     documents: docs.map((d) => ({ id: d.id, type: d.type, fileName: d.file_name ?? undefined, filePath: d.file_path ?? undefined, status: d.status, expiresAt: d.expires_at ?? undefined, note: d.note ?? undefined })),
+    hasAccount: Boolean(r.user_id), consentAt: r.consent_at ?? null,
     createdAt: day(r.created_at), updatedAt: day(r.updated_at),
   };
 }
@@ -176,6 +177,7 @@ export async function reload() {
     if (role === 'agency') await loadAgency(base, user.email ?? '');
     if (role === 'professional') {
       userId = await loadProfessional(base, user.id);
+      if (!userId) userId = await claimImported(base, user.id, user.user_metadata ?? {});
       if (!userId) userId = await submitPendingApplication(base, user.id);
     }
     if (role === 'family') userId = await loadFamily(base, user.id);
@@ -209,6 +211,45 @@ async function submitPendingApplication(base: DB, uid: string): Promise<string |
   return (await loadProfessional(base, uid)) ?? id;
 }
 
+/** Cadastro importado (ex.: do WhatsApp): liga a conta à ficha pelo convite ou pelo e-mail confirmado */
+async function claimImported(base: DB, uid: string, meta: Record<string, unknown>): Promise<string | undefined> {
+  const token = typeof meta.invite_token === 'string' ? meta.invite_token : null;
+  const raw = storage.get(PENDING_KEY);
+  const pending = raw ? (JSON.parse(raw) as Pending) : null;
+  const claimed = await must(sb.rpc('claim_profile', { p_token: token, p_consent: Boolean(meta.invite_consent) || Boolean(pending) })) as string | null;
+  if (!claimed) return undefined;
+  if (pending) {
+    // Ela preencheu o formulário completo antes de entrar: as respostas novas valem sobre as importadas
+    const cur = await must(sb.from('professionals').select('answers').eq('id', claimed).single()) as Row;
+    await must(sb.from('professionals').update({ answers: { ...(cur.answers ?? {}), ...pending.answers } }).eq('id', claimed));
+    if (pending.photo) { try { const path = await uploadPhotoFor(claimed, pending.photo); await must(sb.from('professionals').update({ photo_path: path }).eq('id', claimed)); } catch (e) { fail(e); } }
+    storage.set(PENDING_KEY, null);
+  }
+  return loadProfessional(base, uid);
+}
+
+export const remoteInvites = {
+  /** Agência: gera o link individual de uma profissional sem conta */
+  async create(profId: string): Promise<string | null> {
+    try { return await must(sb.rpc('create_invite', { p_professional: profId })) as string; } catch (e) { fail(e); return null; }
+  },
+  /** Página do convite: primeiro nome e se ainda vale */
+  async info(token: string): Promise<{ firstName: string; valid: boolean } | null> {
+    const rows = await must(sb.rpc('invite_info', { p_token: token })) as Row[] | null;
+    const r = rows?.[0];
+    return r ? { firstName: r.first_name ?? '', valid: Boolean(r.valid) } : null;
+  },
+  /** Já logada: liga a conta à ficha do convite */
+  async claim(token: string, consent: boolean) {
+    await must(sb.rpc('claim_profile', { p_token: token, p_consent: consent }));
+    await reload();
+    return getSession();
+  },
+  async giveConsent() {
+    try { await must(sb.rpc('give_consent')); await reload(); } catch (e) { fail(e); }
+  },
+};
+
 export const remoteAuth = {
   async signIn(email: string, password: string) {
     const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
@@ -217,8 +258,8 @@ export const remoteAuth = {
     return getSession();
   },
   /** Cria conta. Retorna true se já entrou; false se precisa confirmar o e-mail. */
-  async signUp(email: string, password: string, fullName: string) {
-    const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/login?confirmado=1` } });
+  async signUp(email: string, password: string, fullName: string, extra: Record<string, unknown> = {}) {
+    const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { data: { full_name: fullName, ...extra }, emailRedirectTo: `${window.location.origin}/login?confirmado=1` } });
     if (error) throw new Error(error.message.includes('already registered') ? 'Este e-mail já tem conta. Use "Entrar".' : error.message);
     return Boolean(data.session);
   },
