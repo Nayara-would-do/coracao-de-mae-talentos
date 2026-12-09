@@ -55,7 +55,7 @@ function toProfessional(r: Row, internal: Row | undefined, notes: Row[], docs: R
     createdAt: day(r.created_at), updatedAt: day(r.updated_at),
   };
 }
-const toFamily = (r: Row, notes?: string): Family => ({ id: r.id, name: r.name, contactName: r.contact_name, email: r.email, phone: r.phone, neighborhood: r.neighborhood, notes: notes ?? '', createdAt: day(r.created_at) });
+const toFamily = (r: Row, notes?: string, photos?: Map<string, string>): Family => ({ id: r.id, name: r.name, contactName: r.contact_name, email: r.email, phone: r.phone, neighborhood: r.neighborhood, notes: notes ?? '', photoPath: r.photo_path ?? undefined, photo: r.photo_path ? photos?.get(r.photo_path) : undefined, createdAt: day(r.created_at) });
 const fromFamily = (f: Family) => ({ id: f.id, name: f.name, contact_name: f.contactName, email: f.email.trim().toLowerCase(), phone: f.phone, neighborhood: f.neighborhood });
 const toJob = (r: Row, notes?: string): Job => ({
   id: r.id, familyId: r.family_id, title: r.title, category: r.category, neighborhood: r.neighborhood, regime: r.regime, schedule: r.schedule, contractType: r.contract_type,
@@ -119,9 +119,9 @@ async function loadAgency(base: DB, myEmail: string) {
     must(sb.from('audit_log').select('*').order('created_at', { ascending: false }).limit(300)),
     must(sb.from('agency_emails').select('*').order('created_at')),
   ]) as Row[][];
-  const photos = await signPhotos(profs.map((p) => p.photo_path));
+  const photos = await signPhotos([...profs.map((p) => p.photo_path), ...fams.map((f) => f.photo_path)]);
   base.professionals = profs.map((p) => toProfessional(p, internals.find((i) => i.professional_id === p.id), notes.filter((n) => n.professional_id === p.id), docs.filter((d) => d.professional_id === p.id), photos));
-  base.families = fams.map((f) => toFamily(f, famInt.find((i) => i.family_id === f.id)?.notes));
+  base.families = fams.map((f) => toFamily(f, famInt.find((i) => i.family_id === f.id)?.notes, photos));
   base.jobs = jobs.map((j) => toJob(j, jobInt.find((i) => i.job_id === j.id)?.notes));
   base.candidates = cands.map(toCandidate).map((c) => (c.snapshot?.photoPath ? { ...c, snapshot: { ...c.snapshot, photo: photos.get(c.snapshot.photoPath) } } : c));
   base.placements = placements.map(toPlacement);
@@ -152,8 +152,8 @@ async function loadFamily(base: DB, uid: string) {
     must(sb.from('job_candidates').select('*')),
   ]) as Row[][];
   const list = cands.map(toCandidate);
-  const photos = await signPhotos(list.map((c) => c.snapshot?.photoPath));
-  base.families = [toFamily(fam)];
+  const photos = await signPhotos([...list.map((c) => c.snapshot?.photoPath), fam.photo_path]);
+  base.families = [toFamily(fam, undefined, photos)];
   base.jobs = jobs.map((j) => toJob(j));
   base.candidates = list.map((c) => (c.snapshot?.photoPath ? { ...c, snapshot: { ...c.snapshot, photo: photos.get(c.snapshot.photoPath) } } : c));
   return fam.id as string;
@@ -291,6 +291,21 @@ export const remoteAuth = {
 
 /* ---------- Arquivos ---------- */
 export const remoteFiles = {
+  /** Foto da família (a própria família ou a agência) */
+  async setFamilyPhoto(famId: string, dataUrl: string | undefined) {
+    update((d) => { const f = d.families.find((x) => x.id === famId); if (f) f.photo = dataUrl; });
+    try {
+      let path: string | null = null;
+      if (dataUrl) {
+        const blob = await (await fetch(dataUrl)).blob();
+        path = `familias/${famId}/perfil-${Date.now()}.jpg`;
+        const { error } = await sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg', upsert: true });
+        if (error) throw error;
+      }
+      await must(sb.from('families').update({ photo_path: path }).eq('id', famId));
+      update((d) => { const f = d.families.find((x) => x.id === famId); if (f) f.photoPath = path ?? undefined; });
+    } catch (e) { fail(e); }
+  },
   async setPhoto(profId: string, dataUrl: string | undefined) {
     if (!dataUrl) { update((d) => { const p = d.professionals.find((x) => x.id === profId); if (p) p.photoPath = undefined; }); return; }
     try {
