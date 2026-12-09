@@ -45,6 +45,7 @@ export function ProfessionalPortal() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-5 py-6 md:py-10">
+        {!p.photo && <Link to="/profissional/perfil" className="mb-6 flex items-center gap-3 rounded-2xl border border-pink/30 bg-pink/8 p-4 text-sm"><Camera size={18} className="shrink-0 text-pink" /><span><b>Coloque sua foto de perfil:</b> foto de rosto, com blusa branca e fundo branco. <span className="text-muted">As famílias se sentem mais seguras quando veem quem vai cuidar da casa.</span></span><ArrowRight size={15} className="ml-auto shrink-0 text-faint" /></Link>}
         <Routes>
           <Route index element={<HomeTab p={p} first={first} />} />
           <Route path="vagas" element={<JobsTab p={p} />} />
@@ -94,7 +95,6 @@ function HomeTab({ p, first }: { p: Professional; first: string }) {
           <button disabled={!agree} onClick={async () => { await remoteInvites.giveConsent(); toast('Obrigada! Autorização registrada'); }} className="btn-primary btn-sm mt-3">Confirmar</button>
         </div>
       )}
-      {!p.photo && <Link to="/profissional/perfil" className="flex items-center gap-3 rounded-2xl border border-pink/30 bg-pink/8 p-4 text-sm"><Camera size={18} className="shrink-0 text-pink" /><span><b>Adicione sua foto de perfil.</b> <span className="text-muted">As famílias se sentem mais seguras quando veem quem vai cuidar da casa.</span></span><ArrowRight size={15} className="ml-auto shrink-0 text-faint" /></Link>}
 
       <div className={`flex gap-3 rounded-2xl border p-4 md:p-5 ${statusCls}`}>
         <StatusIcon size={22} className="shrink-0" />
@@ -193,7 +193,7 @@ function ProfileTab({ p }: { p: Professional }) {
     <div className="fade-in">
       <PageHeader eyebrow="Meu perfil" title="Minhas informações" description="Mantenha tudo atualizado. Telefone, e-mail e o contato das referências ficam só com a agência." />
       <div className="space-y-5">
-        <section className="card p-5 md:p-7"><PhotoUpload name={pName(p)} src={p.photo} onChange={(v) => { professionalService.setPhoto(p.id, v); toast(v ? 'Foto atualizada' : 'Foto removida'); }} hint="Foto de rosto, com boa luz. É a primeira coisa que a família vê." /></section>
+        <section className="card p-5 md:p-7"><PhotoUpload name={pName(p)} src={p.photo} onChange={(v) => { professionalService.setPhoto(p.id, v); toast(v ? 'Foto atualizada' : 'Foto removida'); }} hint="Foto de rosto, com blusa branca e fundo branco. É a primeira coisa que a família vê." /></section>
         {sections.map((s) => {
           const list = qs.filter((q) => q.sectionId === s.id).sort((a, b) => a.order - b.order);
           if (!list.length) return null;
