@@ -185,6 +185,7 @@ export function JobDetail() {
               <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: Doze anos de experiência, quatro com recém-nascidos, referências excelentes…" />
               <span className="mt-1 block text-[11px] text-faint">Aparece em destaque para a família.</span>
             </label>
+            {sendP.consentAt === null && <div className="rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm text-amber">Esta profissional ainda não autorizou o uso dos dados (cadastro importado). O ideal é enviar só depois que ela entrar e aceitar.</div>}
             <div className="rounded-2xl border bd p-4"><FamilyProfileCard s={buildSnapshot(db, sendP)} reason={reason || undefined} /></div>
             <p className="text-xs text-faint">O perfil é congelado no momento do envio. Se ela atualizar o cadastro depois, a família continua vendo esta versão até você reenviar.</p>
           </div>
