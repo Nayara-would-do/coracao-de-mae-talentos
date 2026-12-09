@@ -9,6 +9,7 @@ import { QuestionInput, validate } from '@/components/QuestionInput';
 import { PhotoUpload } from '@/components/PhotoUpload';
 import { waLink } from '@/lib/image';
 import { auth, live, pipelineService, professionalService, useDB, useSession } from '@/services';
+import { remoteInvites } from '@/services/remote';
 import { completeness, fmtDate, isAnswered, matchScore, pName, visibleQuestions } from '@/lib/profile';
 import { docTone, pipelineForProfessional } from '@/lib/tones';
 import type { Answers, Job, Professional } from '@/types';
@@ -75,12 +76,24 @@ function HomeTab({ p, first }: { p: Professional; first: string }) {
     : p.applicationStatus === 'Recusada'
       ? { tone: 'red' as const, icon: AlertCircle, title: 'Cadastro não aprovado agora', text: p.rejectionReason ?? 'Fale com a agência para entender o motivo.' }
       : { tone: 'green' as const, icon: CheckCircle2, title: 'Seu perfil está no banco de talentos', text: 'A agência pode indicar você para famílias. Mantenha seus dados atualizados.' };
+  const [agree, setAgree] = useState(false);
   const StatusIcon = status.icon;
   const statusCls = { amber: 'border-amber/30 bg-amber/8 text-amber', red: 'border-red/30 bg-red/8 text-red', green: 'border-green/30 bg-green/8 text-green' }[status.tone];
 
   return (
     <div className="fade-in space-y-6">
       <div className="flex items-center gap-4"><Avatar name={pName(p)} size="lg" src={p.photo} zoom /><div><div className="eyebrow mb-1">Minha área</div><h1 className="font-display text-2xl font-semibold md:text-3xl">Olá, {first}!</h1></div></div>
+      {live && p.consentAt === null && (
+        <div className="card gradient-top p-4 md:p-5">
+          <div className="font-semibold">Bem-vinda ao sistema novo da {db.settings.agencyName}!</div>
+          <p className="mt-1 text-sm leading-6 text-muted">Seu cadastro veio do nosso atendimento pelo WhatsApp. Confira seus dados em “Meu perfil” e complete o que faltar. Antes, confirme a autorização abaixo.</p>
+          <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--blue))]" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <span className="leading-6 text-muted">Autorizo a {db.settings.agencyName} a guardar meus dados para me indicar a vagas. Meu telefone, e-mail, documentos e o contato das minhas referências <b className="text-ink">nunca</b> são mostrados às famílias.</span>
+          </label>
+          <button disabled={!agree} onClick={async () => { await remoteInvites.giveConsent(); toast('Obrigada! Autorização registrada'); }} className="btn-primary btn-sm mt-3">Confirmar</button>
+        </div>
+      )}
       {!p.photo && <Link to="/profissional/perfil" className="flex items-center gap-3 rounded-2xl border border-pink/30 bg-pink/8 p-4 text-sm"><Camera size={18} className="shrink-0 text-pink" /><span><b>Adicione sua foto de perfil.</b> <span className="text-muted">As famílias se sentem mais seguras quando veem quem vai cuidar da casa.</span></span><ArrowRight size={15} className="ml-auto shrink-0 text-faint" /></Link>}
 
       <div className={`flex gap-3 rounded-2xl border p-4 md:p-5 ${statusCls}`}>
