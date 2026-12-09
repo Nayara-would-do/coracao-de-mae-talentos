@@ -12,7 +12,9 @@ export const pCity = (p: Professional) => asString(p.answers.core_city);
 export const pCategories = (p: Professional) => asArray<string>(p.answers.core_categories);
 export const pYears = (p: Professional) => Number(p.answers.core_yearsExperience ?? 0) || 0;
 export const pSummary = (p: Professional) => asString(p.answers.core_summary);
-export const pRegime = (p: Professional) => asString(p.answers.core_regime);
+/** Disponibilidade: pode ter mais de uma opção marcada */
+export const pRegimes = (p: Professional): string[] => { const v = p.answers.core_regime; return Array.isArray(v) ? (v as string[]) : asString(v) ? [asString(v)] : []; };
+export const pRegime = (p: Professional) => pRegimes(p).join(', ');
 export const pSleep = (p: Professional) => asString(p.answers.core_sleepOver);
 export const pTravel = (p: Professional) => p.answers.core_travel === true;
 export const pFrom = (p: Professional) => asString(p.answers.core_availableFrom);
@@ -87,7 +89,9 @@ export function buildSnapshot(db: DB, p: Professional): FamilySnapshot {
     categories: show('categories') ? pCategories(p) : [],
     yearsExperience: show('yearsExperience') ? pYears(p) : undefined,
     summary: show('summary') ? pSummary(p) : '',
-    experiences: show('experiences') ? pExperiences(p) : [],
+    // Sem o bloco de experiências, a família vê o histórico vindo das referências (sem nome, telefone nem motivo da saída)
+    experiences: show('experiences') && pExperiences(p).length ? pExperiences(p)
+      : refs.filter((r) => r.role || r.period).map((r) => ({ employer: 'trabalho anterior', role: r.role ?? '', period: r.period ?? '', childrenAges: r.childAge ?? '', description: '' })),
     courses: show('courses') ? pCourses(p) : [],
     regime: show('regime') ? pRegime(p) : undefined,
     sleepOver: show('sleepOver') ? pSleep(p) : undefined,
@@ -106,7 +110,7 @@ export function matchScore(db: DB, p: Professional, job: { category: string; reg
   const reasons: string[] = [];
   let score = 0;
   if (pCategories(p).includes(job.category)) { score += 45; reasons.push('Função compatível'); }
-  if (pRegime(p) === job.regime) { score += 20; reasons.push('Mesmo regime'); }
+  if (pRegimes(p).includes(job.regime)) { score += 20; reasons.push('Disponibilidade compatível'); }
   if (pHood(p) === job.neighborhood) { score += 15; reasons.push('Mora no bairro'); }
   if (p.availableNow) { score += 10; reasons.push('Disponível'); }
   if (p.referenceChecks.some((c) => c === 'validada')) { score += 5; reasons.push('Referência validada'); }

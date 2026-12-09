@@ -43,8 +43,9 @@ export function ProfileAnswers({ db, p, showReferenceChecks = true }: { db: DB; 
                   return <div key={q.id}><div className="mb-2 text-xs text-muted">{q.label}</div>
                     <div className="space-y-2">{items.map((r, i) => (
                       <div key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border bd bg-canvas/40 px-3.5 py-2.5 text-sm">
-                        <span className="font-medium">{r.name}</span><span className="text-muted">{r.relationship}</span>
+                        <span className="font-medium">{r.name}</span><span className="text-muted">{[r.role, r.period, r.childAge && `criança: ${r.childAge}`].filter(Boolean).join(' · ') || r.relationship}</span>
                         <a href={`tel:${r.phone}`} className="flex items-center gap-1 text-blue"><Phone size={12} /> {r.phone}</a>
+                        {r.leaveReason && <span className="w-full text-xs text-muted">Motivo da saída: {r.leaveReason}</span>}
                         {showReferenceChecks && <Badge tone={refTone[p.referenceChecks[i] ?? 'pendente']} className="ml-auto">{p.referenceChecks[i] ?? 'pendente'}</Badge>}
                       </div>))}
                       {!items.length && <div className="text-sm text-faint">Nenhuma referência</div>}

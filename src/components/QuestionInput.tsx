@@ -8,8 +8,8 @@ const optionBase = 'flex min-h-[44px] items-center gap-3 rounded-xl border px-3.
 const optionOn = 'border-blue/60 bg-blue/10 text-ink';
 const optionOff = 'bd hover:border-blue/35';
 
-function Repeater<T extends object>({ items, empty, fields, onChange, addLabel, min }: {
-  items: T[]; empty: T; addLabel: string; min?: number;
+function Repeater<T extends object>({ items, empty, fields, onChange, addLabel, min, max }: {
+  items: T[]; empty: T; addLabel: string; min?: number; max?: number;
   fields: { key: keyof T; label: string; placeholder?: string; long?: boolean; half?: boolean }[];
   onChange: (v: T[]) => void;
 }) {
@@ -33,7 +33,7 @@ function Repeater<T extends object>({ items, empty, fields, onChange, addLabel, 
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...items, { ...empty }])} className="btn-ghost w-full border-dashed"><Plus size={16} /> {addLabel}</button>
+      {(!max || items.length < max) && <button type="button" onClick={() => onChange([...items, { ...empty }])} className="btn-ghost w-full border-dashed"><Plus size={16} /> {addLabel}</button>}
       {min && items.length < min && <p className="text-[11px] text-faint">Adicione pelo menos {min}.</p>}
     </div>
   );
@@ -106,12 +106,15 @@ export function QuestionInput({ question: q, value, onChange, error }: Props) {
           { key: 'description', label: 'O que fazia', long: true },
         ]} />; break;
     case 'references':
-      control = <Repeater<Reference> items={(value as Reference[]) ?? []} onChange={onChange} addLabel="Adicionar referência" min={q.required ? 2 : undefined}
-        empty={{ name: '', phone: '', relationship: '' }}
+      control = <Repeater<Reference> items={(value as Reference[]) ?? []} onChange={onChange} addLabel="Adicionar referência" min={q.required ? 2 : undefined} max={MAX_REFERENCES}
+        empty={{ name: '', role: '', period: '', childAge: '', leaveReason: '', phone: '' }}
         fields={[
-          { key: 'name', label: 'Nome', half: true },
+          { key: 'name', label: 'Nome', placeholder: 'Quem pode dar a referência', half: true },
+          { key: 'role', label: 'Função', placeholder: 'Ex.: Babá', half: true },
+          { key: 'period', label: 'Período', placeholder: 'Ex.: 2021 a 2024', half: true },
+          { key: 'childAge', label: 'Idade da criança (ou do idoso)', placeholder: 'Ex.: 2 e 5 anos', half: true },
+          { key: 'leaveReason', label: 'Motivo da saída', half: true },
           { key: 'phone', label: 'Telefone', placeholder: '(21) 99999-9999', half: true },
-          { key: 'relationship', label: 'Relação', placeholder: 'Ex.: Ex-empregadora' },
         ]} />; break;
     case 'courses':
       control = <Repeater<Course> items={(value as Course[]) ?? []} onChange={onChange} addLabel="Adicionar curso"
@@ -135,6 +138,8 @@ export function QuestionInput({ question: q, value, onChange, error }: Props) {
   );
 }
 
+export const MAX_REFERENCES = 4;
+
 /** Valida as respostas de um conjunto de perguntas; retorna mapa id → mensagem */
 export function validate(questions: FormQuestion[], answers: Record<string, AnswerValue>): Record<string, string> {
   const errors: Record<string, string> = {};
@@ -147,6 +152,7 @@ export function validate(questions: FormQuestion[], answers: Record<string, Answ
     if (['experiences', 'references', 'courses'].includes(q.type) && Array.isArray(v)) {
       const firstKey = q.type === 'experiences' ? 'role' : 'name';
       if ((v as unknown as Record<string, string>[]).some((it) => !String(it[firstKey] ?? '').trim())) errors[q.id] = 'Preencha os itens ou remova os vazios';
+      else if (q.type === 'references' && (v as Reference[]).some((r) => String(r.phone ?? '').replace(/\D/g, '').length < 10)) errors[q.id] = 'Informe o telefone de cada referência';
     }
   });
   return errors;
