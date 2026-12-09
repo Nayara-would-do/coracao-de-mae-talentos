@@ -140,6 +140,10 @@ export interface Professional {
   referenceChecks: ReferenceCheck[]; // mesma ordem das referências respondidas
   referenceSummaries: string[];
   documents: ProfessionalDocument[];
+  /** Modo real: se já tem conta de acesso (cadastros importados começam sem) */
+  hasAccount?: boolean;
+  /** Modo real: quando aceitou o uso dos dados (null = ainda não aceitou) */
+  consentAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

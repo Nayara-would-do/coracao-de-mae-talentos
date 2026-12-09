@@ -5,6 +5,7 @@ import { ToastProvider, useToast } from '@/components/ui';
 import { Loading } from '@/components/Loading';
 import { onRemoteError, useSession, useStatus } from '@/services';
 import { ResetPassword } from '@/pages/ResetPassword';
+import { Convite } from '@/pages/Convite';
 import type { Role } from '@/types';
 import { Landing } from '@/pages/Landing';
 import { Login } from '@/pages/Login';
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/cadastro" element={<Signup />} />
           <Route path="/redefinir-senha" element={<ResetPassword />} />
+          <Route path="/convite/:token" element={<Convite />} />
           <Route path="/admin" element={<Protected role="agency"><AdminShell /></Protected>}>
             <Route index element={<Overview />} />
             <Route path="inscricoes" element={<Applications />} />
