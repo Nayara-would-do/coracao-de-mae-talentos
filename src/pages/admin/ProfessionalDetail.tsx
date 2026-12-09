@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Award, Camera, BriefcaseBusiness, Eye, EyeOff, FileCheck2, Lock, Mail, MapPin, MessageCircle, Pencil, Phone, Plus, Send, Trash2, UserRound,
+  ArrowLeft, Award, Camera, BriefcaseBusiness, Copy, Eye, EyeOff, ShieldAlert, FileCheck2, Lock, Mail, MapPin, MessageCircle, Pencil, Phone, Plus, Send, Trash2, UserRound,
 } from 'lucide-react';
 import { Avatar, Badge, Empty, Modal, Sheet, Stars, Tabs, Toggle, useToast } from '@/components/ui';
 import { ProfileAnswers } from '@/components/ProfileAnswers';
 import { QuestionInput, validate } from '@/components/QuestionInput';
 import { FamilyProfileCard } from '@/components/FamilyProfileCard';
-import { pipelineService, professionalService, useDB } from '@/services';
+import { live, pipelineService, professionalService, useDB } from '@/services';
+import { remoteInvites } from '@/services/remote';
 import {
   buildSnapshot, completeness, fmtDate, pAge, pCategories, pEmail, pHood, pName, pPhone, pReferences, pSalary, pYears, visibleQuestions,
 } from '@/lib/profile';
 import { docTone, jobTone, pipelineTone, stageTone } from '@/lib/tones';
-import { resizeImage } from '@/lib/image';
+import { resizeImage, waLink } from '@/lib/image';
 import { PROFILE_STAGES, type Answers, type DocumentStatus, type ReferenceCheck } from '@/types';
 
 type Tab = 'perfil' | 'interno' | 'documentos' | 'vagas' | 'historico';
@@ -46,6 +47,19 @@ export function ProfessionalDetail() {
     if (Object.keys(errs).length) { toast('Confira os campos destacados', 'warning'); return; }
     professionalService.updateAnswers(p.id, draft); setEditing(false); toast('Dados atualizados');
   };
+  const invite = async (mode: 'wa' | 'copy') => {
+    // Abre a aba antes de esperar o banco, senão o navegador bloqueia
+    const w = mode === 'wa' ? window.open('', '_blank') : null;
+    const token = await remoteInvites.create(p.id);
+    if (!token) { w?.close(); return; }
+    const link = `${window.location.origin}/convite/${token}`;
+    if (w) {
+      w.location.href = waLink(pPhone(p), `Olá, ${name.split(' ')[0]}! Aqui é da ${db.settings.agencyName}. Seu cadastro já está no nosso sistema novo. Crie sua senha por este link para conferir seus dados e completar o que faltar: ${link}`);
+      toast('Convite aberto no WhatsApp');
+    } else {
+      try { await navigator.clipboard.writeText(link); toast('Link do convite copiado'); } catch { window.prompt('Copie o link do convite:', link); }
+    }
+  };
   const addNote = () => { if (!note.trim()) return; professionalService.addNote(p.id, note.trim()); setNote(''); toast('Nota salva (só a agência vê)'); };
 
   return (
@@ -55,6 +69,7 @@ export function ProfessionalDetail() {
       {/* Cabeçalho */}
       <div className={`card gradient-top mb-6 p-5 md:p-6 ${p.hidden ? 'border-amber/40' : ''}`}>
         {p.hidden && <div className="mb-4 flex items-center gap-2 rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm text-amber"><EyeOff size={15} /> Perfil oculto: não aparece nas sugestões de vaga e não pode ser enviado a famílias.</div>}
+        {live && p.consentAt === null && <div className="mb-4 flex items-center gap-2 rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm text-amber"><ShieldAlert size={15} className="shrink-0" /> Ainda não autorizou o uso dos dados (cadastro importado). Evite enviar a famílias até ela entrar e aceitar.</div>}
         {p.applicationStatus !== 'Aprovada' && <div className="mb-4 rounded-xl bg-amber/10 px-3.5 py-2.5 text-sm text-amber">Inscrição {p.applicationStatus.toLowerCase()}. <Link to="/admin/inscricoes" className="underline">Ir para inscrições</Link></div>}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex items-start gap-4">
@@ -220,6 +235,15 @@ export function ProfessionalDetail() {
           <div className="card p-4 text-xs text-muted">
             <div className="mb-2 flex items-center gap-2 font-semibold text-ink"><UserRound size={14} className="text-blue" /> Acesso da profissional</div>
             Cadastrada em {fmtDate(p.createdAt)} · última atualização {fmtDate(p.updatedAt)}.
+            {p.hasAccount === false && (
+              <div className="mt-3 border-t bd pt-3">
+                <p className="leading-5"><b className="text-ink">Ainda não tem acesso.</b> Mande o convite: ela cria a senha pelo link e já encontra este cadastro para completar.{pEmail(p) && <> Ou ela pode entrar em “Primeiro acesso” com o e-mail <b className="text-ink">{pEmail(p)}</b>.</>}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button onClick={() => invite('wa')} disabled={!pPhone(p)} className="btn-primary btn-sm" title={pPhone(p) ? '' : 'Cadastre o WhatsApp dela primeiro'}><MessageCircle size={13} /> Enviar convite no WhatsApp</button>
+                  <button onClick={() => invite('copy')} className="btn-ghost btn-sm"><Copy size={13} /> Copiar link</button>
+                </div>
+              </div>
+            )}
           </div>
         </aside>
       </div>
