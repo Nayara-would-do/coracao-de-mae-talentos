@@ -164,6 +164,9 @@ export interface Family {
   phone: string;
   neighborhood: string;
   notes: string; // interno
+  /** Foto de perfil da família (opcional) */
+  photo?: string;
+  photoPath?: string;
   createdAt: string;
 }
 
