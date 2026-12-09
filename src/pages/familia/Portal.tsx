@@ -6,6 +6,7 @@ import { Avatar, Badge, Empty, Modal, Sheet, Tabs, ThemeButton, useToast } from 
 import { FamilyProfileCard } from '@/components/FamilyProfileCard';
 import { auth, familyService, live, pipelineService, useDB, useSession } from '@/services';
 import { remoteFiles } from '@/services/remote';
+import { sb } from '@/services/supabase';
 import { PhotoUpload } from '@/components/PhotoUpload';
 import { waLink } from '@/lib/image';
 import { familyTone } from '@/lib/tones';
@@ -18,8 +19,14 @@ export function FamilyPortal() {
   const navigate = useNavigate();
   const toast = useToast();
   const [profile, setProfile] = useState(false);
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
   const fam = db.families.find((f) => f.id === session?.userId);
   if (!fam) return <Navigate to="/login" replace />;
+  const saveName = async () => {
+    const v = (nameDraft ?? '').trim(); if (!v) return;
+    if (live) { const { error } = await sb.from('families').update({ contact_name: v }).eq('id', fam.id); if (error) { toast('Não foi possível salvar o nome', 'warning'); return; } }
+    familyService.update(fam.id, { contactName: v }); setNameDraft(null); toast('Nome atualizado');
+  };
   const wa = waLink(db.settings.whatsapp, `Olá! Aqui é ${fam.contactName || fam.name}, da ${fam.name}.`);
 
   return (
@@ -49,11 +56,16 @@ export function FamilyPortal() {
           <PhotoUpload name={fam.contactName || fam.name} src={fam.photo} hint="Opcional. Ajuda a agência a reconhecer você."
             onChange={(v) => { if (live) void remoteFiles.setFamilyPhoto(fam.id, v); else familyService.update(fam.id, { photo: v }); toast(v ? 'Foto atualizada' : 'Foto removida'); }} />
           <div className="card rows text-sm">
-            {[['Família', fam.name], ['Responsável', fam.contactName], ['E-mail', fam.email], ['Telefone', fam.phone], ['Bairro', fam.neighborhood]].map(([k, v]) => (
+            <div className="px-4 py-3">
+              <span className="label">Seu nome</span>
+              <div className="flex gap-2"><input className="input h-10" value={nameDraft ?? fam.contactName} onChange={(e) => setNameDraft(e.target.value)} />
+                {nameDraft !== null && nameDraft.trim() !== fam.contactName && <button onClick={saveName} className="btn-primary btn-sm h-10 shrink-0">Salvar</button>}</div>
+            </div>
+            {[['Família', fam.name], ['E-mail', fam.email], ['Telefone', fam.phone], ['Bairro', fam.neighborhood]].map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3 px-4 py-3"><span className="text-muted">{k}</span><span className="text-right">{v || '—'}</span></div>
             ))}
           </div>
-          <p className="text-xs text-muted">Para mudar algum desses dados, <a href={wa} target="_blank" rel="noreferrer" className="text-blue hover:underline">fale com a agência</a>.</p>
+          <p className="text-xs text-muted">Para mudar os outros dados, <a href={wa} target="_blank" rel="noreferrer" className="text-blue hover:underline">fale com a agência</a>.</p>
         </div>
       </Sheet>
     </div>
