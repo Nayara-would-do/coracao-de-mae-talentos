@@ -1,0 +1,11 @@
+---
+description: Convenções do projeto Coração de Mãe · Talentos
+alwaysApply: true
+---
+- Cores: use só os tokens do Tailwind (bg-canvas, bg-surface, bg-elevated, text-ink, text-muted, text-faint, text-fg, blue, pink, lilac, green, amber, red, com opacidade tipo bg-blue/12). Nunca cores fixas nem var(--x) em classe.
+- Nunca monte classes dinâmicas (`bg-${cor}`). Use mapas com a classe escrita por extenso (veja toneClasses em src/components/ui.tsx e src/lib/tones.ts).
+- Telas só leem e alteram dados por src/services. Nada de supabase direto nos componentes.
+- Privacidade em camadas: A (respostas da profissional), B (interno da agência: notas, tags, avaliação, oculto, etapa), C (snapshot enviado à família). A família nunca recebe telefone, e-mail, documentos, contato de referência, pretensão ou notas.
+- O formulário é dinâmico (form_sections/form_questions). Respostas ficam em answers[questionId]. Campos essenciais usam id core_<campo>.
+- Mobile impecável: alvos de 44px, nada pode estourar 360px de largura, grids com filhos min-w-0.
+- Textos em português do Brasil, frases curtas.
