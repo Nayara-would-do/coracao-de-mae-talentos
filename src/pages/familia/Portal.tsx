@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Award, Check, Heart, HeartHandshake, LogOut, MapPin, MessageCircle, ShieldCheck, Sparkles, ThumbsDown, Users } from 'lucide-react';
+import { Award, Check, Heart, HeartHandshake, LogOut, MapPin, MessageCircle, ShieldCheck, Sparkles, ThumbsDown, UserRound, Users } from 'lucide-react';
 import { Brand } from '@/components/Brand';
 import { Avatar, Badge, Empty, Modal, Sheet, Tabs, ThemeButton, useToast } from '@/components/ui';
 import { FamilyProfileCard } from '@/components/FamilyProfileCard';
-import { auth, pipelineService, useDB, useSession } from '@/services';
+import { auth, familyService, live, pipelineService, useDB, useSession } from '@/services';
+import { remoteFiles } from '@/services/remote';
+import { PhotoUpload } from '@/components/PhotoUpload';
 import { waLink } from '@/lib/image';
 import { familyTone } from '@/lib/tones';
 import type { JobCandidate } from '@/types';
@@ -14,6 +16,8 @@ export function FamilyPortal() {
   const db = useDB();
   const session = useSession();
   const navigate = useNavigate();
+  const toast = useToast();
+  const [profile, setProfile] = useState(false);
   const fam = db.families.find((f) => f.id === session?.userId);
   if (!fam) return <Navigate to="/login" replace />;
   const wa = waLink(db.settings.whatsapp, `Olá! Aqui é ${fam.contactName || fam.name}, da ${fam.name}.`);
@@ -27,7 +31,7 @@ export function FamilyPortal() {
           <div className="ml-auto flex items-center gap-1 md:ml-0">
             <ThemeButton />
             <button onClick={() => { auth.signOut(); navigate('/login'); }} className="icon-btn" title="Sair"><LogOut size={18} /></button>
-            <Avatar name={fam.contactName || fam.name} size="sm" />
+            <button onClick={() => setProfile(true)} className="rounded-full" title="Meu perfil"><Avatar name={fam.contactName || fam.name} size="sm" src={fam.photo} /></button>
           </div>
         </div>
       </header>
@@ -36,8 +40,22 @@ export function FamilyPortal() {
       </main>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 flex border-t bd bg-surface/95 backdrop-blur-xl md:hidden">
         <span className="flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] text-blue"><Users size={19} />Minha seleção</span>
+        <button onClick={() => setProfile(true)} className="flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] text-muted"><UserRound size={19} />Meu perfil</button>
         <a href={wa} target="_blank" rel="noreferrer" className="flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] text-muted"><MessageCircle size={19} className="text-green" />Falar com a agência</a>
       </nav>
+
+      <Sheet open={profile} onClose={() => setProfile(false)} title="Meu perfil" subtitle={fam.name}>
+        <div className="space-y-6">
+          <PhotoUpload name={fam.contactName || fam.name} src={fam.photo} hint="Opcional. Ajuda a agência a reconhecer você."
+            onChange={(v) => { if (live) void remoteFiles.setFamilyPhoto(fam.id, v); else familyService.update(fam.id, { photo: v }); toast(v ? 'Foto atualizada' : 'Foto removida'); }} />
+          <div className="card rows text-sm">
+            {[['Família', fam.name], ['Responsável', fam.contactName], ['E-mail', fam.email], ['Telefone', fam.phone], ['Bairro', fam.neighborhood]].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3 px-4 py-3"><span className="text-muted">{k}</span><span className="text-right">{v || '—'}</span></div>
+            ))}
+          </div>
+          <p className="text-xs text-muted">Para mudar algum desses dados, <a href={wa} target="_blank" rel="noreferrer" className="text-blue hover:underline">fale com a agência</a>.</p>
+        </div>
+      </Sheet>
     </div>
   );
 }
